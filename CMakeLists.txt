@@ -13,7 +13,13 @@ if(NOT EXISTS "${S2DISASM_DIR}/s2.lst")
 endif()
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
-find_package(SDL2 CONFIG REQUIRED)
+# SDL2: its CMake package (vcpkg, most Linux distributions), or pkg-config.
+find_package(SDL2 CONFIG QUIET)
+if(NOT TARGET SDL2::SDL2)
+	find_package(PkgConfig REQUIRED)
+	pkg_check_modules(SDL2 REQUIRED IMPORTED_TARGET sdl2)
+	add_library(SDL2::SDL2 ALIAS PkgConfig::SDL2)
+endif()
 
 file(GLOB CORE_SOURCES CONFIGURE_DEPENDS src/core/*.c)
 file(GLOB GAME_SOURCES CONFIGURE_DEPENDS src/game/*.c)
@@ -48,5 +54,9 @@ if(MSVC)
 	target_compile_options(s2c PRIVATE /W3 /wd4244 /wd4267 /wd4146 /wd4245)
 	target_compile_definitions(s2c PRIVATE _CRT_SECURE_NO_WARNINGS)
 else()
-	target_compile_options(s2c PRIVATE -Wall -Wno-unused-label)
+	# The translation keeps every disassembly label as a C label or comment,
+	# and many locals exist only to mirror registers.
+	target_compile_options(s2c PRIVATE -Wall -Wno-unused-label -Wno-unused-variable
+		-Wno-unused-but-set-variable -Wno-unused-function -fno-strict-aliasing -fwrapv)
+	target_link_libraries(s2c PRIVATE m)
 endif()

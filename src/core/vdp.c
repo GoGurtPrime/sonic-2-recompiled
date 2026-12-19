@@ -402,8 +402,8 @@ static void render_frame(u32 *framebuffer, void (*hint)(void), int lines_out)
 			render_line(y, 1, other);
 			for (int x = 0; x < VDP_WIDTH; x++)
 				out[x] = 0xFF000000u
-					| ((out[x] >> 1) & 0x7F7F7F) + ((other[x] >> 1) & 0x7F7F7F)
-					+ (out[x] & other[x] & 0x010101);
+					| (((out[x] >> 1) & 0x7F7F7F) + ((other[x] >> 1) & 0x7F7F7F)
+					   + (out[x] & other[x] & 0x010101));
 		}
 		if (--counter < 0) {
 			counter = vdp.reg[10];

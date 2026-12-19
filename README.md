@@ -24,6 +24,10 @@ ending. Expect bugs there. If the game reaches code it has no translation
 for, it says so on the console and skips it.
 
 Keys: arrows, A/S/D for A/B/C, Enter for Start, Esc to quit.
+Game controllers work too (Xbox, PlayStation, Switch Pro and others SDL
+knows): d-pad or left stick; X, A, B (Square, Cross, Circle) are A, B, C;
+Y is A; Start is Start. A second controller is player 2. They can be
+plugged in while the game runs.
 
 Current progress, the plan and the integration to-do list are in
 [docs/STATUS.md](docs/STATUS.md); the translation rules are in
@@ -39,10 +43,40 @@ vcpkg (`vcpkg install sdl2:x64-windows`, with vcpkg in `..\vcpkg` or
     build.bat
     build\s2c.exe
 
-Keys: arrows, A/S/D for A/B/C, Enter for Start, Esc to quit.
-`s2c --help` lists the options, including the bug-fix switches (`--fix NAME`
-or `--fix all`) and test options such as `--zone ZZAA` (start in a zone and
-act) and `--start X:Y` (start at a level position).
+## Building (Linux and WSL)
+
+The same steps work on Linux and in WSL (Windows Subsystem for Linux); the
+commands below are for Ubuntu or Debian.
+
+1. Install the tools and SDL2:
+
+       sudo apt install build-essential cmake ninja-build python3 libsdl2-dev
+
+2. Put a built s2disasm checkout next to this folder, as `../s2disasm` (or
+   point `S2DISASM_DIR` at it). The build needs its `s2.lst`, and the game
+   needs its `s2built.bin`. In WSL you can use the copy you built on
+   Windows: open the project from `/mnt/c/...` and the same `../s2disasm`
+   is found. On Linux, build s2disasm by following its own instructions.
+
+3. Build and run:
+
+       ./build.sh
+       build-linux/s2c
+
+   In WSL, run these from the project folder, for example:
+
+       cd /mnt/c/Users/<you>/src/s2c
+       ./build.sh
+       build-linux/s2c
+
+   or from a Windows prompt in one line:
+   `wsl --cd C:\path\to\s2c -- ./build.sh`.
+   On Windows 11 the game window and sound appear on the Windows desktop
+   (WSLg). Controllers connected to Windows are not passed into WSL, so use
+   the Windows build to play with a controller.
+
+`build.sh` puts the Linux build in `build-linux/`, so it does not mix with
+the Windows build in `build/`.
 
 ## Layout
 
