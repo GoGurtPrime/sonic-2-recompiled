@@ -239,7 +239,61 @@ static void play_frame_of_sound(void)
 
 /* ---- frames ------------------------------------------------------------- */
 
-static void read_keyboard(void)
+/* Game controllers, through SDL's GameController API (XInput, Raw Input and
+ * HIDAPI on Windows, evdev on Linux, IOKit on macOS). The first controller
+ * plugged in is player 1, the second player 2. The bottom row of face
+ * buttons is laid out like the Mega Drive's A, B, C: X/Square = A,
+ * A/Cross = B, B/Circle = C. Y/Triangle is A as well. */
+static SDL_GameController *controllers[2];
+
+static void open_controller(int device)
+{
+	if (!SDL_IsGameController(device))
+		return;
+	for (int i = 0; i < 2; i++) {
+		if (!controllers[i]) {
+			controllers[i] = SDL_GameControllerOpen(device);
+			if (controllers[i])
+				fprintf(stderr, "controller %d: %s\n", i + 1,
+				        SDL_GameControllerName(controllers[i]));
+			return;
+		}
+	}
+}
+
+static void close_controller(SDL_JoystickID id)
+{
+	for (int i = 0; i < 2; i++) {
+		if (controllers[i] &&
+		    SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(controllers[i])) == id) {
+			SDL_GameControllerClose(controllers[i]);
+			controllers[i] = NULL;
+		}
+	}
+}
+
+static u8 read_controller(SDL_GameController *c)
+{
+	if (!c)
+		return 0;
+	const int dead_zone = 16000;
+	int x = SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_LEFTX);
+	int y = SDL_GameControllerGetAxis(c, SDL_CONTROLLER_AXIS_LEFTY);
+	u8 buttons = 0;
+	if (SDL_GameControllerGetButton(c, SDL_CONTROLLER_BUTTON_DPAD_UP)    || y < -dead_zone) buttons |= 0x01;
+	if (SDL_GameControllerGetButton(c, SDL_CONTROLLER_BUTTON_DPAD_DOWN)  || y >  dead_zone) buttons |= 0x02;
+	if (SDL_GameControllerGetButton(c, SDL_CONTROLLER_BUTTON_DPAD_LEFT)  || x < -dead_zone) buttons |= 0x04;
+	if (SDL_GameControllerGetButton(c, SDL_CONTROLLER_BUTTON_DPAD_RIGHT) || x >  dead_zone) buttons |= 0x08;
+	if (SDL_GameControllerGetButton(c, SDL_CONTROLLER_BUTTON_A)) buttons |= 0x10; /* B */
+	if (SDL_GameControllerGetButton(c, SDL_CONTROLLER_BUTTON_B)) buttons |= 0x20; /* C */
+	if (SDL_GameControllerGetButton(c, SDL_CONTROLLER_BUTTON_X)) buttons |= 0x40; /* A */
+	if (SDL_GameControllerGetButton(c, SDL_CONTROLLER_BUTTON_Y)) buttons |= 0x40; /* A */
+	if (SDL_GameControllerGetButton(c, SDL_CONTROLLER_BUTTON_START)) buttons |= 0x80;
+	return buttons;
+}
+
+/* Keyboard and the first controller both drive player 1. */
+static void read_input(void)
 {
 	const Uint8 *keys = SDL_GetKeyboardState(NULL);
 	u8 buttons = 0;
@@ -251,7 +305,8 @@ static void read_keyboard(void)
 	if (keys[SDL_SCANCODE_D])      buttons |= 0x20; /* C */
 	if (keys[SDL_SCANCODE_A])      buttons |= 0x40; /* A */
 	if (keys[SDL_SCANCODE_RETURN]) buttons |= 0x80; /* Start */
-	pad_buttons[0] = buttons;
+	pad_buttons[0] = buttons | read_controller(controllers[0]);
+	pad_buttons[1] = read_controller(controllers[1]);
 }
 
 static void present(void)
@@ -262,8 +317,12 @@ static void present(void)
 			finish(0);
 		if (event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_ESCAPE)
 			finish(0);
+		if (event.type == SDL_CONTROLLERDEVICEADDED)
+			open_controller(event.cdevice.which);
+		if (event.type == SDL_CONTROLLERDEVICEREMOVED)
+			close_controller(event.cdevice.which);
 	}
-	read_keyboard();
+	read_input();
 
 	SDL_UpdateTexture(texture, NULL, framebuffer, VDP_WIDTH * sizeof(u32));
 	SDL_RenderClear(renderer);
@@ -501,7 +560,7 @@ int main(int argc, char **argv)
 	if (!headless) {
 		if (window_scale < 1)
 			window_scale = 1;
-		if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) != 0) {
+		if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER) != 0) {
 			fprintf(stderr, "SDL_Init: %s\n", SDL_GetError());
 			return 1;
 		}
