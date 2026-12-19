@@ -36,7 +36,7 @@ built** (see below).
 - Headless test: `build\s2c.exe --headless --frames N --screenshot out.png`
   with scripted input `--press FRAME:KEYS[:N]` (keys `UDLRBCAS`, S = Start).
   Example that reaches Emerald Hill and runs right:
-  `--press 500:S --press 560:S --press 820:R:400`.
+  `--press 600:S --press 660:S --press 820:R:400`.
   Also `--ram-trace FILE`, `--trace-sound`, `--wav FILE`, `--fix all`.
 - Window keys: arrows, A/S/D = A/B/C, Enter = Start, Esc quits.
 
@@ -186,7 +186,7 @@ given.
 
 ## How to test after integrating
 
-1. `--press 500:S --press 560:S --press 820:R:3000 --frames 4000` must reach
+1. `--press 600:S --press 660:S --press 820:R:3000 --frames 4000` must reach
    the end of Emerald Hill 1 now that objects exist (signpost, results).
 2. Screenshots at intervals: bridge, monitors, springs, badniks, Tails
    following.
@@ -231,3 +231,17 @@ The two boss priority fixes were merged into one flag,
 
 Next: test the special stage, menus (options, level select), two-player,
 the ending, and a boss fought to defeat; fix what turns up.
+
+
+## Update: boot timing and comparisons with the original
+
+- MAME (installed at `C:\Users\colin\Mame`) runs the same ROM and can save
+  a frame: `mame genesis -cart ..\s2disasm\s2built.bin -seconds_to_run N
+  -snapshot_directory DIR -window -nothrottle -sound none -skip_gameinfo`.
+  Use it to check what the original looks like before calling something a
+  bug (the lime green inside the title emblem is original, and so is the
+  doubled title card in the first demo, which is a two-player demo).
+- The boot now takes as long as the original's ROM checksum loop (about
+  98 frames of black screen), so the SEGA screen, title and demo start
+  within about half a second of the original. Because of this the standard
+  test script is now `--press 600:S --press 660:S` (it was 500/560).

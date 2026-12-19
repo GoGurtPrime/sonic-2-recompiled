@@ -31,7 +31,15 @@ void GameProgram(void)
 	/* loc_306: CheckSumCheck
 	 * The original sums the ROM and paints the screen red if the total does
 	 * not match the header (ChecksumError). The ROM is only a data file
-	 * here and is not checked. */
+	 * here and is not checked, but the time the loop takes is kept: it
+	 * holds the black screen for about 1.6 seconds before the SEGA logo.
+	 * ChecksumLoop: add.w (a0)+,d1 (8 cycles), cmp.l a0,d0 (6),
+	 * bhs.s (10 taken), from EndOfHeader to ROMEndLoc. */
+	{
+		u32 rom_end = r32(ROMEndLoc);
+		if (rom_end >= EndOfHeader)
+			work_cycles += ((rom_end - EndOfHeader) / 2 + 1) * 24;
+	}
 
 	/* checksum_good:
 	 * Clear some RAM only on a coldboot. */
